@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tactics Lab — tracking viewer</title>
+<style>
+  :root { --bg:#141a17; --panel:#1d2521; --line:#c7d5cc; --text:#e8eee9; --muted:#8fa39a; --accent:#EF0107; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, system-ui, sans-serif; }
+  header { display:flex; gap:16px; align-items:center; padding:12px 18px; border-bottom:1px solid #2a3530; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 12px 0 0; font-weight:600; }
+  select, button { background:var(--panel); color:var(--text); border:1px solid #33413a; border-radius:6px; padding:6px 10px; font:inherit; cursor:pointer; }
+  button.on { border-color:var(--accent); color:#fff; }
+  label { color:var(--muted); display:flex; gap:6px; align-items:center; }
+  main { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap:16px; padding:16px 18px; }
+  .card { background:var(--panel); border-radius:10px; padding:10px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:2px 4px 8px; font-weight:600; }
+  .stage { position:relative; }
+  video, #overlay { width:100%; display:block; border-radius:6px; }
+  #overlay { position:absolute; inset:0; height:100%; }
+  #pitch { width:100%; display:block; }
+  .controls { display:flex; gap:10px; align-items:center; margin-top:8px; }
+  input[type=range] { flex:1; accent-color:var(--accent); }
+  #time { font-variant-numeric: tabular-nums; color:var(--muted); min-width:90px; text-align:right; }
+  .legend { display:flex; gap:14px; margin:8px 4px 0; color:var(--muted); font-size:13px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:5px; vertical-align:-1px; }
+  #calib { margin-top:10px; padding:10px; border:1px dashed #44544c; border-radius:8px; display:none; }
+  #calib.show { display:block; }
+  #calib ol { margin:6px 0; padding-left:18px; color:var(--muted); }
+  #calib li.done { color:var(--text); }
+  .hint { color:var(--muted); font-size:13px; }
+  #empty { padding:40px; text-align:center; color:var(--muted); }
+  #empty code { background:#0e1311; padding:2px 6px; border-radius:4px; color:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tactics Lab · tracking viewer</h1>
+  <select id="clip"></select>
+  <label><input type="checkbox" id="showBoxes" checked> boxes</label>
+  <label><input type="checkbox" id="showIds" checked> IDs</label>
+  <label><input type="checkbox" id="showTrails" checked> trails</label>
+  <label><input type="checkbox" id="showShape"> team shape</label>
+  <button id="calibBtn">Calibrate pitch</button>
+</header>
+
+<div id="empty" hidden>
+  No tracked clips yet. Run <code>.venv/bin/python footage/track.py your_clip.mp4</code>, then reload.
+</div>
+
+<main id="app">
+  <section class="card">
+    <h2>Footage + detections</h2>
+    <div class="stage">
+      <video id="video" muted playsinline></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div class="controls">
+      <button id="play">Play</button>
+      <button id="slow">0.5×</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span id="time">0.0s</span>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="calib">
+      <b>Calibration</b> <span class="hint">— pick a landmark, then click it on the video. 4+ points needed. Works while the camera is still; re-calibrate if it pans a lot.</span>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="landmark"></select>
+        <button id="undo">Undo</button>
+        <button id="clearCal">Clear</button>
+      </div>
+      <ol id="calList"></ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Top-down pitch</h2>
+    <canvas id="pitch"></canvas>
+    <p class="hint" id="pitchHint">Calibrate the pitch (4 clicks) to see players mapped to a top-down view.</p>
+    <h2 style="margin-top:14px">This frame</h2>
+    <div class="hint" id="stats">–</div>
+  </section>
+</main>
+
+<script>
+// ---------- pitch geometry (metres, 105 x 68, origin top-left, x → right) ----------
+const PL = 105, PW = 68, C = PW / 2;
+const LANDMARKS = {
+  "Corner top-left": [0, 0], "Corner bottom-left": [0, PW], "Corner top-right": [PL, 0], "Corner bottom-right": [PL, PW],
+  "Halfway line top": [PL/2, 0], "Halfway line bottom": [PL/2, PW], "Centre spot": [PL/2, C],
+  "Centre circle top": [PL/2, C-9.15], "Centre circle bottom": [PL/2, C+9.15],
+  "Left box top corner (on goal line)": [0, C-20.16], "Left box bottom corner (on goal line)": [0, C+20.16],
+  "Left box top corner (front)": [16.5, C-20.16], "Left box bottom corner (front)": [16.5, C+20.16],
+  "Left 6-yard top (front)": [5.5, C-9.16], "Left 6-yard bottom (front)": [5.5, C+9.16], "Left penalty spot": [11, C],
+  "Right box top corner (on goal line)": [PL, C-20.16], "Right box bottom corner (on goal line)": [PL, C+20.16],
+  "Right box top corner (front)": [PL-16.5, C-20.16], "Right box bottom corner (front)": [PL-16.5, C+20.16],
+  "Right 6-yard top (front)": [PL-5.5, C-9.16], "Right 6-yard bottom (front)": [PL-5.5, C+9.16], "Right penalty spot": [PL-11, C],
+};
+
+// ---------- homography (DLT, least squares, h33 = 1) ----------
+function solve(A, b) { // gaussian elimination
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    if (Math.abs(M[c][c]) < 1e-12) return null;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function homography(src, dst) {
+  if (src.length < 4) return null;
+  const rows = [], rhs = [];
+  src.forEach(([x, y], i) => { const [u, v] = dst[i];
+    rows.push([x, y, 1, 0, 0, 0, -u*x, -u*y]); rhs.push(u);
+    rows.push([0, 0, 0, x, y, 1, -v*x, -v*y]); rhs.push(v); });
+  const AtA = Array.from({length: 8}, (_, i) => Array.from({length: 8}, (_, j) => rows.reduce((s, r) => s + r[i]*r[j], 0)));
+  const Atb = Array.from({length: 8}, (_, i) => rows.reduce((s, r, k) => s + r[i]*rhs[k], 0));
+  const h = solve(AtA, Atb); return h ? [...h, 1] : null;
+}
+const apply = (H, [x, y]) => { const w = H[6]*x + H[7]*y + H[8]; return [(H[0]*x + H[1]*y + H[2]) / w, (H[3]*x + H[4]*y + H[5]) / w]; };
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const video = $("video"), ov = $("overlay"), octx = ov.getContext("2d"), pc = $("pitch"), pctx = pc.getContext("2d");
+let data = null, clipName = null, calPoints = [], H = null, calibrating = false;
+const rgb = c => `rgb(${c.join(",")})`;
+const teamColour = t => t === "A" ? rgb(data.teams.A) : t === "B" ? rgb(data.teams.B) : "#f5d90a";
+
+function frameAt(t) {
+  if (!data) return null;
+  const i = Math.min(data.frames.length - 1, Math.max(0, Math.round(t * data.fps)));
+  const f = data.frames[i];  // only the two teams are shown; everyone else is tracked as "other"
+  return { i, f: { ...f, players: f.players.filter(p => data.team_of[p.id] === "A" || data.team_of[p.id] === "B") } };
+}
+
+// ---------- drawing ----------
+function drawPitchBase() {
+  const W = pc.clientWidth, Hh = W * PW / PL; pc.width = W * devicePixelRatio; pc.height = Hh * devicePixelRatio;
+  pc.style.height = Hh + "px"; pctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const s = W / PL; pctx.fillStyle = "#22312b"; pctx.fillRect(0, 0, W, Hh);
+  pctx.strokeStyle = "#c7d5cc"; pctx.lineWidth = 1.5;
+  const R = (x, y, w, h) => pctx.strokeRect(x*s, y*s, w*s, h*s);
+  R(1, 1, PL-2, PW-2); pctx.beginPath(); pctx.moveTo(PL/2*s, 1); pctx.lineTo(PL/2*s, (PW-1)*s); pctx.stroke();
+  pctx.beginPath(); pctx.arc(PL/2*s, C*s, 9.15*s, 0, 7); pctx.stroke();
+  R(0, C-20.16, 16.5, 40.32); R(PL-16.5, C-20.16, 16.5, 40.32); R(0, C-9.16, 5.5, 18.32); R(PL-5.5, C-9.16, 5.5, 18.32);
+  for (const [name, [x, y]] of Object.entries(LANDMARKS)) if (calibrating && name === $("landmark").value) {
+    pctx.fillStyle = "#EF0107"; pctx.beginPath(); pctx.arc(x*s, y*s, 6, 0, 7); pctx.fill();
+  }
+  return s;
+}
+
+function hull(pts) { // monotone chain
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (pts.length < 3) return pts;
+  const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]); const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+function render() {
+  if (!data) return;
+  const W = ov.clientWidth, Hh = ov.clientHeight; ov.width = W * devicePixelRatio; ov.height = Hh * devicePixelRatio;
+  octx.setTransform(devicePixelRatio * W / data.width, 0, 0, devicePixelRatio * Hh / data.height, 0, 0);
+  const k = data.width / W; // px in source per css px
+  const fr = frameAt(video.currentTime); if (!fr) return;
+  const { i, f } = fr;
+
+  // trails (last 2s) in video space
+  const trailN = Math.round(2 * data.fps), trails = {};
+  if ($("showTrails").checked) for (let j = Math.max(0, i - trailN); j <= i; j++)
+    for (const p of data.frames[j].players) (trails[p.id] ||= []).push(p.foot);
+
+  for (const p of f.players) {
+    const team = data.team_of[p.id], col = teamColour(team), [x1, y1, x2, y2] = p.box;
+    octx.lineWidth = 2 * k; octx.strokeStyle = col;
+    if (trails[p.id]) { octx.globalAlpha = .55; octx.beginPath(); trails[p.id].forEach(([x, y], n) => n ? octx.lineTo(x, y) : octx.moveTo(x, y)); octx.stroke(); octx.globalAlpha = 1; }
+    if ($("showBoxes").checked) octx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    else { octx.beginPath(); octx.ellipse((x1+x2)/2, y2, (x2-x1)/2, (x2-x1)/6, 0, 0, 7); octx.stroke(); }
+    if ($("showIds").checked) { octx.font = `bold ${12*k}px system-ui`; const tx = `${p.id}`, tw = octx.measureText(tx).width;
+      octx.fillStyle = col; octx.fillRect(x1, y1 - 16*k, tw + 8*k, 15*k); octx.fillStyle = "#000"; octx.fillText(tx, x1 + 4*k, y1 - 4.5*k); }
+  }
+  if (f.ball) { octx.fillStyle = "#fff"; octx.strokeStyle = "#000"; octx.lineWidth = 2*k; octx.beginPath(); octx.arc(f.ball[0], f.ball[1], 6*k, 0, 7); octx.fill(); octx.stroke(); }
+  for (const [n, [x, y]] of calPoints.map(c => [c.name, c.px]).entries()) {
+    octx.fillStyle = "#EF0107"; octx.beginPath(); octx.arc(x, y, 6*k, 0, 7); octx.fill();
+    octx.fillStyle = "#fff"; octx.font = `${11*k}px system-ui`; octx.fillText(String(n + 1), x + 8*k, y - 8*k);
+  }
+
+  // top-down
+  const s = drawPitchBase();
+  const counts = { A: 0, B: 0, other: 0 };
+  f.players.forEach(p => counts[data.team_of[p.id] || "other"]++);
+  if (H) {
+    const byTeam = { A: [], B: [] };
+    if ($("showTrails").checked) for (const [id, tr] of Object.entries(trails)) {
+      pctx.strokeStyle = teamColour(data.team_of[id]); pctx.globalAlpha = .4; pctx.lineWidth = 2; pctx.beginPath();
+      tr.forEach((pt, n) => { const [u, v] = apply(H, pt); n ? pctx.lineTo(u*s, v*s) : pctx.moveTo(u*s, v*s); }); pctx.stroke(); pctx.globalAlpha = 1;
+    }
+    for (const p of f.players) {
+      const [u, v] = apply(H, p.foot), team = data.team_of[p.id];
+      if (u < -5 || u > PL + 5 || v < -5 || v > PW + 5) continue;
+      if (byTeam[team]) byTeam[team].push([u*s, v*s]);
+      pctx.fillStyle = teamColour(team); pctx.strokeStyle = "#000"; pctx.lineWidth = 1;
+      pctx.beginPath(); pctx.arc(u*s, v*s, 6, 0, 7); pctx.fill(); pctx.stroke();
+      if ($("showIds").checked) { pctx.fillStyle = "#fff"; pctx.font = "10px system-ui"; pctx.fillText(p.id, u*s + 7, v*s - 6); }
+    }
+    if ($("showShape").checked) for (const [t, pts] of Object.entries(byTeam)) {
+      const hl = hull(pts); if (hl.length < 3) continue;
+      pctx.fillStyle = teamColour(t); pctx.globalAlpha = .15; pctx.beginPath(); hl.forEach(([x, y], n) => n ? pctx.lineTo(x, y) : pctx.moveTo(x, y)); pctx.closePath(); pctx.fill(); pctx.globalAlpha = 1;
+    }
+    if (f.ball) { const [u, v] = apply(H, f.ball); pctx.fillStyle = "#fff"; pctx.beginPath(); pctx.arc(u*s, v*s, 4, 0, 7); pctx.fill(); }
+    $("pitchHint").textContent = "Positions are each player's feet projected onto the pitch. Accuracy drops if the camera has panned since calibration.";
+  }
+  $("stats").innerHTML = `frame ${i} · team A <b>${counts.A}</b> · team B <b>${counts.B}</b> · ball ${f.ball ? "seen" : "not seen"}`;
+  $("time").textContent = `${video.currentTime.toFixed(1)}s / ${(video.duration || 0).toFixed(1)}s`;
+  if (!seeking) $("seek").value = video.duration ? 1000 * video.currentTime / video.duration : 0;
+}
+
+// ---------- calibration ----------
+function loadCal() { calPoints = JSON.parse(localStorage.getItem("cal:" + clipName) || "[]"); recompute(); }
+function recompute() {
+  localStorage.setItem("cal:" + clipName, JSON.stringify(calPoints));
+  H = homography(calPoints.map(c => c.px), calPoints.map(c => LANDMARKS[c.name]));
+  $("calList").innerHTML = calPoints.map((c, n) => `<li class="done">${c.name}</li>`).join("") +
+    (calPoints.length < 4 ? `<li>${4 - calPoints.length} more point(s) needed</li>` : "");
+  render();
+}
+ov.addEventListener("click", e => {
+  if (!calibrating || !data) return;
+  const r = ov.getBoundingClientRect();
+  const px = [(e.clientX - r.left) * data.width / r.width, (e.clientY - r.top) * data.height / r.height];
+  const name = $("landmark").value;
+  calPoints = calPoints.filter(c => c.name !== name).concat([{ name, px }]);
+  const opts = [...$("landmark").options]; const next = opts.find(o => !calPoints.some(c => c.name === o.value));
+  if (next) $("landmark").value = next.value;
+  recompute();
+});
+$("calibBtn").onclick = () => { calibrating = !calibrating; $("calib").classList.toggle("show", calibrating); $("calibBtn").classList.toggle("on", calibrating); ov.style.cursor = calibrating ? "crosshair" : ""; render(); };
+$("undo").onclick = () => { calPoints.pop(); recompute(); };
+$("clearCal").onclick = () => { calPoints = []; recompute(); };
+$("landmark").innerHTML = Object.keys(LANDMARKS).map(n => `<option>${n}</option>`).join("");
+$("landmark").onchange = render;
+
+// ---------- playback ----------
+let seeking = false;
+$("play").onclick = () => video.paused ? video.play() : video.pause();
+video.onplay = () => $("play").textContent = "Pause"; video.onpause = () => $("play").textContent = "Play";
+$("slow").onclick = () => { video.playbackRate = video.playbackRate === 1 ? 0.5 : 1; $("slow").classList.toggle("on", video.playbackRate !== 1); };
+$("seek").oninput = e => { seeking = true; video.currentTime = video.duration * e.target.value / 1000; };
+$("seek").onchange = () => seeking = false;
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  if (e.code === "ArrowRight") video.currentTime += 1 / (data?.fps || 25);
+  if (e.code === "ArrowLeft") video.currentTime -= 1 / (data?.fps || 25);
+});
+["showBoxes", "showIds", "showTrails", "showShape"].forEach(id => $(id).onchange = render);
+(function loop() { render(); requestAnimationFrame(loop); })();
+addEventListener("resize", render);
+
+// ---------- load clips ----------
+async function loadClip(name) {
+  clipName = name; data = await (await fetch(`clips/${name}.json`)).json();
+  video.src = `clips/${name}.mp4`;
+  $("legend").innerHTML = `<span><i class="dot" style="background:${rgb(data.teams.A)}"></i>Team A</span>
+    <span><i class="dot" style="background:${rgb(data.teams.B)}"></i>Team B</span>
+    <span><i class="dot" style="background:#fff"></i>Ball</span>
+    <span style="margin-left:auto">Space = play · ←/→ = step a frame</span>`;
+  loadCal();
+}
+(async () => {
+  let clips = [];
+  try { clips = await (await fetch("clips/index.json")).json(); } catch {}
+  if (!clips.length) { $("app").hidden = true; $("empty").hidden = false; return; }
+  $("clip").innerHTML = clips.map(c => `<option>${c}</option>`).join("");
+  $("clip").onchange = e => loadClip(e.target.value);
+  loadClip(clips[0]);
+})();
+</script>
+</body>
+</html>

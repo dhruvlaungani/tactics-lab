@@ -1,0 +1,18 @@
+# environment
+.venv/
+__pycache__/
+*.egg-info/
+.DS_Store
+
+# downloaded data and model weights (re-fetched automatically)
+data/
+models/
+
+# match footage and anything containing broadcast frames: not ours to redistribute
+videos/
+viewer/clips/
+outputs/*.mp4
+outputs/*.jpg
+
+# local editor / tool settings
+.claude/

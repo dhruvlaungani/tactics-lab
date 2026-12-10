@@ -1,0 +1,10 @@
+clip,team_a,team_b,score,notes,frames_used,frames_total,share_a_ball,share_b_ball,ratio_all,ratio_a_ball,ratio_b_ball
+ars_mci_0058,Arsenal,Man City,0-0,ends with Arsenal goal,263,769,0.04,0.77,0.859,,0.868
+ars_mci_0253,Arsenal,Man City,1-0,,160,850,0.53,0.19,0.697,0.704,
+ars_mci_0335,Arsenal,Man City,1-0,,162,389,0.0,0.69,0.775,,0.781
+ars_mci_0432,Arsenal,Man City,1-0,,865,1045,0.19,0.5,0.824,0.973,0.833
+ars_mci_0541,Arsenal,Man City,1-0,,407,465,0.14,0.73,0.733,0.733,0.742
+ars_mci_0625,Arsenal,Man City,1-1,trimmed: shot turns into a replay after 6:35,134,225,0.0,0.22,0.851,,
+ars_mci_0656,Arsenal,Man City,1-1,ends with Arsenal goal,260,620,0.75,0.13,1.208,1.09,
+ars_mci_0746,Arsenal,Man City,2-1,ends with Arsenal goal,500,510,0.68,0.12,1.172,1.17,1.293
+ars_mci_0845,Arsenal,Man City,3-1,ends with Arsenal goal,195,450,0.12,0.32,0.657,,0.629
