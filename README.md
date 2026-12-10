@@ -105,11 +105,12 @@ player nearest the ball, smoothed over one second.
 
 **6. Breakdown of one passage.**
 
-    python footage/breakdown.py breakdowns/ars_mci_0845_regain.yaml   # -> outputs/breakdown_*.mp4, .json
+    python footage/breakdown.py breakdowns/ars_mci_0058_press.yaml   # -> outputs/breakdown_*.mp4, .json
 
 Slows down and pauses one passage of play and measures it in metres: players within
-10 m of the ball, distances to the ball carrier, the defending block's width and depth,
-and how many opponents are caught behind the ball once it is won. Each breakdown is a
+10 m of the ball, distances to the ball carrier, how many opponents are caught behind the
+ball once it is won, and the time from winning it to the goal. At each pause the players are
+cut out (YOLO segmentation) so the graphics sit on the grass beneath them. Each breakdown is a
 YAML file in `breakdowns/` with a pitch calibration (pitch markings clicked in one frame),
 the ball position where the detector missed it, and the play/pause script.
 

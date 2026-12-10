@@ -1,0 +1,57 @@
+# Arsenal press City's build-up from kick-off and win the ball outside City's box;
+# Ødegaard scores (1-0, 2').
+# Render: python footage/breakdown.py breakdowns/ars_mci_0058_press.yaml
+clip: ars_mci_0058
+title: "Arsenal 5-1 Man City: the press behind the opening goal"
+subtitle: "Arsenal 5-1 Man City  ·  opening goal"
+club: A                      # the team the breakdown is about (A = home)
+
+# Corrections to the tracker's team labels, checked by eye on the frames.
+team_overrides:
+  1: A                       # Arsenal's number 11, missed by the kit check in this clip
+
+# Pitch calibration in one frame: image pixels (source resolution) -> metres.
+# Here x is metres from City's goal line (the goal Arsenal attack), y across the pitch
+# (0 = centre, negative = far touchline). Other frames are mapped by camera tracking.
+calibration:
+  frame: 672
+  from: opponent
+  goal_label: "City's goal line"
+  points:                    # [image x, image y, pitch x, pitch y]
+    - [1105, 333, 16.5, -20.16]   # penalty area, far front corner
+    - [1325, 422, 16.5, -7.31]    # where the D meets the penalty area line, far side
+    - [1680, 562, 16.5, 7.31]     # where the D meets the penalty area line, near side
+    - [1740, 373, 5.5, -9.16]     # six-yard box, far front corner
+    - [1735, 465, 11.0, 0.0]      # penalty spot
+    - [1440, 225, 0.0, -34.0]     # corner flag, far side
+
+# Ball position by eye where the detector missed it or picked up a spare ball (source pixels).
+ball:
+  648: [1080, 427]           # at the feet of City's carrier (track 65)
+  672: [1234, 426]
+
+events:
+  regain_frame: 672          # Arsenal's track 23 takes the ball off City
+  goal_frame: 765            # ball crosses the line (score graphic changes just after)
+  goal_note: "Ødegaard  ·  1-0  ·  2nd minute"
+
+# Where to zoom during slow motion and pauses: source pixels by clip frame (interpolated).
+zoom:
+  factor: 1.5
+  centre:
+    620: [1150, 470]
+    648: [1150, 470]
+    672: [1280, 460]
+
+# What the clip shows, in order. Frames are clip frames (25 fps).
+# play: [from, to] at `speed`, with an optional new `chapter`; zoom: true eases in on the
+# zoom centre; clock: true counts time since the regain. freeze: one frame whose graphics
+# build up over a few seconds (kind: squeeze | won | goal).
+script:
+  - {play: [430, 620], speed: 1.0, chapter: "City build from the back"}
+  - {play: [620, 648], speed: 0.35, zoom: true, chapter: "The press"}
+  - {freeze: 648, kind: squeeze, seconds: 5}
+  - {play: [648, 672], speed: 0.35, zoom: true, chapter: "Ball won"}
+  - {freeze: 672, kind: won, seconds: 5.5}
+  - {play: [672, 769], speed: 1.0, clock: true, chapter: "The finish"}
+  - {freeze: 768, kind: goal, seconds: 3}
