@@ -1,10 +1,14 @@
 # tactics-lab
 
-Studying how Arsenal play, from two sources:
+Studying how football teams play, starting with Arsenal, from three sources:
 
 1. **Event data**: every pass, with pitch coordinates, from StatsBomb's free open data.
 2. **Match footage**: players detected and tracked in broadcast video, to look at
    off-ball movement and team shape, which event data doesn't capture.
+3. **Public commentary**: match reports and analysis, recorded as dated, linked notes.
+
+Each club gets a profile that puts the three side by side:
+[Arsenal](clubs/arsenal/profile.md).
 
 The footage pipeline is not specific to Arsenal or to football. Basketball would need a court
 drawing and landmarks in the viewer; the detection and tracking would stay the same.
@@ -17,15 +21,28 @@ drawing and landmarks in the viewer; the detection and tracking would stay the s
 Event data is downloaded on first use into `data/`. The YOLO detection weights are
 downloaded on first use into `models/`. Neither is committed.
 
+## Clubs
+
+Everything about a club lives in `clubs/<slug>/` ([how to add one](clubs/README.md)):
+
+- `club.yaml`: name, StatsBomb team name and seasons, kit colours by season
+- `notes/`: one Markdown file per public source, with its link, date, themes and claims
+- `profile.md`: generated; don't edit by hand
+
+    python scripts/build_profile.py --club arsenal
+
+The profile builder runs the event-data summary for every season in `club.yaml`, the
+footage shape for every tracked clip involving the club, and lists the notes by theme.
+
 ## Event data
 
-| Script | Output | What it shows |
+| Script | Output (in `outputs/<club>/`) | What it shows |
 |---|---|---|
-| `scripts/passing_network.py` | `outputs/passing_network.png` | Average positions and pass volumes between the regular XI, Arsenal 2003/04 (38 matches) |
-| `scripts/pass_patterns.py` | `outputs/pass_patterns.png` | KMeans (k=40) on pass start/end locations; the pass types Arsenal used most relative to their opponents in the same matches |
+| `scripts/passing_network.py --club arsenal` | `<season>_passing_network.png` | Average positions and pass volumes between the season's 11 most frequent starters |
+| `scripts/pass_patterns.py --club arsenal` | `<season>_pass_patterns.png`, `<season>_pass_types.csv` | KMeans (k=40) on pass start/end locations; the pass types the club used most relative to their opponents in the same matches |
 
-`tactics/data.py` also loads the full 2015/16 Premier League (`data.matches("pl_2015_16")`)
-for comparisons against the rest of the league.
+Both take `--season` (part of a season label in `club.yaml`) to run one season only.
+`tactics/events.py` holds the season measures used in profiles.
 
 ## Footage
 
@@ -40,8 +57,11 @@ Lists stretches with no camera cut and mostly pitch in view, and writes a contac
 (`outputs/segments_*.jpg`) with three frames per stretch. Check the sheet: a slow
 crossfade into a replay can pass the automatic test.
 
-**2. Record them in `clips.csv`**: one row per stretch, with start/end in seconds, the
-two teams, their shirt colours as hex, and the score at the time.
+**2. Record the match and the stretches.** Add the match to `matches.csv` (date, home and
+away club slugs, which kit each wore, the video file name), then one row per stretch to
+`clips.csv` with its `match_id`, start/end in seconds and the score at the time. Both clubs
+need a `club.yaml` with those kits; the shirt colour is what the tracker looks for.
+Team A is always the home side and team B the away side.
 
 **3. Track and render.**
 
@@ -58,7 +78,7 @@ For each clip that hasn't been tracked yet:
   ellipse with a track ID, a 2-second trail of their movement (corrected for camera panning),
   and lines to their two nearest teammates. The ball is marked when it is detected.
 
-`python footage/run_clips.py --reclassify` re-runs only the team assignment, from the
+`--match <match_id>` limits a run to one match. `--reclassify` re-runs only the team assignment, from the
 kit features stored with each track, without re-tracking the video.
 
 Track IDs are labels made up by the tracker, not shirt numbers. When someone is hidden or
@@ -75,11 +95,11 @@ with known positions, for testing calibration without footage.
 
 **5. Team shape.**
 
-    python scripts/footage_shape.py     # -> outputs/footage_shape.csv, outputs/footage_shape.png
+    python scripts/footage_shape.py --club arsenal   # -> outputs/arsenal/footage_shape.csv, .png
 
 For every frame in which at least 6 players of each team are visible, it measures each team's
 spread: the RMS distance of its players from the team's centre, on screen. It reports the
-ratio of the two teams' spreads (team A ÷ team B). Both teams are filmed by the same camera
+ratio of the two teams' spreads (the club's ÷ the opponent's). Both teams are filmed by the same camera
 in the same frame, so the ratio cancels zoom. Possession is approximated by the team of the
 player nearest the ball, smoothed over one second.
 
@@ -105,10 +125,13 @@ terms, which ask for attribution to StatsBomb.
 
 ## Layout
 
-    tactics/        library code: data loading, passing networks, team-shape measures
-    scripts/        analyses that produce outputs/
+    clubs/          one folder per club: club.yaml, notes/, generated profile.md
+    tactics/        library code: clubs, data loading, season measures, passing networks,
+                    team recognition, team-shape measures
+    scripts/        analyses and the profile builder; write to outputs/<club>/
     footage/        segment finder, tracker, renderer, batch runner
     viewer/         browser viewer for tracked clips
-    clips.csv       footage segments used in the analysis
+    matches.csv     matches with footage
+    clips.csv       usable stretches of that footage
     videos/         your footage (not committed)
     outputs/        figures and tables (rendered video and frames not committed)

@@ -9,13 +9,13 @@ Source: StatsBomb open data, all 38 Premier League matches. Pitch maps put Arsen
 attacking left to right, so their left flank is at the top.
 
 **The left side carried the build-up.** The heaviest passing links in the regular XI
-(`outputs/passing_network.png`) are Cole → Pires (336 completed passes), Pires → Henry (286)
+(`outputs/arsenal/premier-league-2003-04_passing_network.png`) are Cole → Pires (336 completed passes), Pires → Henry (286)
 and Cole → Vieira (249). Henry's average position is left of centre, consistent with him
 drifting to the left channel rather than playing as a central striker.
 
 **Pass types Arsenal used more than their opponents.** KMeans (k=40) on the start and end
 points of about 40,000 completed passes from both teams in those matches
-(`outputs/pass_patterns.png`). Each cluster's share of Arsenal's passes, divided by its share
+(`outputs/arsenal/premier-league-2003-04_pass_patterns.png`). Each cluster's share of Arsenal's passes, divided by its share
 of their opponents' passes:
 
 | Rate vs opponents | Pass type |
@@ -34,13 +34,13 @@ points; they say nothing about the sequences that passes belonged to.
 ## 2. Arsenal 5-1 Man City: team shape (footage)
 
 Source: one match, the extended highlights video. Nine continuous wide-angle stretches
-(`clips.csv`) gave 120 seconds of usable frames, meaning frames with 6–10 outfield players
+(`clips.csv`) gave about 118 seconds of usable frames, meaning frames with 6–10 outfield players
 of each team on screen and no close-up.
 
 Measure: each team's spread on screen (how far its players are from the team's centre),
 expressed as Arsenal's spread ÷ City's spread in the same frame. Possession is the team of the
 player nearest the ball, smoothed over one second (`tactics/shape.py`). Results are in
-`outputs/footage_shape.csv` and `outputs/footage_shape.png`.
+`outputs/arsenal/footage_shape.csv` and `outputs/arsenal/footage_shape.png`.
 
 A phase (Arsenal ball / City ball) only counts for a stretch if it lasted at least 2 seconds.
 

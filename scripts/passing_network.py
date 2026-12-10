@@ -1,28 +1,35 @@
-"""Arsenal 2003/04 (Invincibles): season passing network of the regular XI.
-Usage: python scripts/passing_network.py  -> outputs/passing_network.png
+"""Season passing network of a club's regular starting XI, from StatsBomb open data.
+
+Usage: python scripts/passing_network.py --club arsenal [--season 2003/04]
+  -> outputs/<club>/<season>_passing_network.png for each matching season in club.yaml
 """
-from pathlib import Path
+import argparse
 
-from tactics import data, passing
+from tactics import clubs, data, passing
 
-OUT = Path(__file__).resolve().parent.parent / "outputs"
-OUT.mkdir(exist_ok=True)
+ap = argparse.ArgumentParser()
+ap.add_argument("--club", required=True)
+ap.add_argument("--season", default=None, help="part of a season label in club.yaml")
+ap.add_argument("--min-passes", type=int, default=None, help="hide pairs below this (default: 1 per match)")
+args = ap.parse_args()
 
-TEAM = "Arsenal"
-REGULARS = ["Lehmann", "Laureano", "Campbell", "Touré", "Cole", "Ljungberg", "Vieira",
-            "Gilberto", "Pir", "Bergkamp", "Henry"]
+club = clubs.club(args.club)
+team = club.statsbomb.get("team")
+seasons = club.statsbomb_seasons(args.season)
+if not team or not seasons:
+    raise SystemExit(f"{club.name}: no StatsBomb seasons in club.yaml matching {args.season!r}")
 
-m = data.matches("invincibles", TEAM)
-print(f"{len(m)} Arsenal matches")
-p = data.passes(m["match_id"], team=TEAM)
-p = p[p["player.name"].apply(lambda n: any(r in n for r in REGULARS))]
-p = p[p["pass.recipient.name"].isna() | p["pass.recipient.name"].fillna("").apply(lambda n: any(r in n for r in REGULARS))]
-short = lambda n: next(r for r in REGULARS if r in n).replace("Pir", "Pires").replace("Laureano", "Lauren")
-p["player.name"] = p["player.name"].map(short)
-p["pass.recipient.name"] = p["pass.recipient.name"].map(lambda n: short(n) if isinstance(n, str) else n)
-pos, pairs = passing.network(p, min_passes=40)
-print(pos.sort_values("x").round(1))
-print(pairs.sort_values("count", ascending=False).head(10).to_string(index=False))
-ax = passing.plot_network(pos, pairs, "Arsenal 2003/04 — season passing network (regular XI)")
-ax.figure.savefig(OUT / "passing_network.png", dpi=130, bbox_inches="tight")
-print("saved", OUT / "passing_network.png")
+for s in seasons:
+    m = data.matches(s["competition_id"], s["season_id"], team)
+    labels = data.display_names(m["match_id"])
+    regulars = data.regular_starters(m["match_id"], team)
+    p = data.passes(m["match_id"], team=team)
+    pos, pairs = passing.network(p, regulars, labels, min_passes=args.min_passes or len(m))
+    print(f"{s['label']}: {len(m)} matches; regular XI: {', '.join(labels[r] for r in regulars)}")
+    print(pairs.sort_values("count", ascending=False).head(8).to_string(index=False))
+    ax = passing.plot_network(pos, pairs, f"{club.name}, {s['label']}: passing network of the regular XI ({len(m)} matches)")
+    out = clubs.ROOT / "outputs" / club.slug
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{clubs.slugify(s['label'])}_passing_network.png"
+    ax.figure.savefig(path, dpi=130, bbox_inches="tight")
+    print("saved", path.relative_to(clubs.ROOT))

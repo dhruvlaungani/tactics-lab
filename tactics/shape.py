@@ -17,34 +17,15 @@ def load_track(path: Path) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def hex_to_rgb(h: str) -> np.ndarray:
-    h = h.lstrip("#")
-    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
-
-
-def match_teams(track: dict, kit_a: str, kit_b: str) -> dict:
-    """Map tracker groups 'A'/'B' to the clip's team_a/team_b.
-
-    Tracks made with kit colours already use A = team_a. Older tracks clustered colours
-    without kits, so the groups are matched to the kits by colour distance.
-    """
-    if track.get("kits", {}).get("A"):
-        return {"A": "a", "B": "b"}
-    ca, cb = (np.array(track["teams"][g], float) for g in ("A", "B"))
-    ka, kb = hex_to_rgb(kit_a), hex_to_rgb(kit_b)
-    straight = np.linalg.norm(ca - ka) + np.linalg.norm(cb - kb)
-    swapped = np.linalg.norm(ca - kb) + np.linalg.norm(cb - ka)
-    return {"A": "a", "B": "b"} if straight <= swapped else {"A": "b", "B": "a"}
-
-
 def spread(points: np.ndarray) -> float:
     """Root-mean-square distance of players from their team's centre."""
     return float(np.sqrt(((points - points.mean(axis=0)) ** 2).sum(axis=1).mean()))
 
 
-def frame_table(track: dict, group_to_team: dict, min_players: int = 6, ball_radius: float = 0.05,
+def frame_table(track: dict, min_players: int = 6, ball_radius: float = 0.05,
                 smooth_s: float = 1.0, max_player_height: float = 0.15) -> pd.DataFrame:
-    """One row per frame: spread of each team, their ratio, and which team is nearest the ball.
+    """One row per frame: spread of each team (a = home, b = away), their ratio a/b, and which
+    team is nearest the ball.
 
     Possession is approximated by the team of the player nearest the ball (within
     ball_radius x frame width), smoothed with a rolling majority over smooth_s seconds.
@@ -57,7 +38,7 @@ def frame_table(track: dict, group_to_team: dict, min_players: int = 6, ball_rad
     for i, f in enumerate(track["frames"]):
         pts = {"a": [], "b": []}
         for p in f["players"]:
-            team = group_to_team.get(track["team_of"].get(str(p["id"]), ""), None)
+            team = {"A": "a", "B": "b"}.get(track["team_of"].get(str(p["id"]), ""))
             if team:
                 pts[team].append(p["foot"])
         near = None
@@ -89,3 +70,26 @@ def frame_table(track: dict, group_to_team: dict, min_players: int = 6, ball_rad
     # more than 10 outfield players for a team means someone is mislabelled: skip the frame
     plausible = (df["n_a"] <= 10) & (df["n_b"] <= 10)
     return df[wide & plausible & (df["n_a"] >= min_players) & (df["n_b"] >= min_players)].reset_index(drop=True)
+
+
+def clip_summary(track: dict, focus: str = "a", min_phase_s: float = 2.0) -> dict:
+    """Shape measures for one clip from one team's point of view (focus 'a' = home, 'b' = away).
+
+    ratio_*: focus team's spread / opponent's spread in the same frame (< 1: focus more compact).
+    A phase (focus team on the ball / opponent on the ball) needs min_phase_s seconds of
+    frames to get a ratio; otherwise it is NaN.
+    """
+    df = frame_table(track)
+    other = "b" if focus == "a" else "a"
+    ratio = df["ratio"] if focus == "a" else 1 / df["ratio"]
+    own, opp = df["possession"] == focus, df["possession"] == other
+    need = min_phase_s * track["fps"]
+    return {
+        "frames_used": len(df), "frames_total": len(track["frames"]),
+        "seconds_used": round(len(df) / track["fps"], 1),
+        "share_own_ball": round(own.mean(), 2) if len(df) else np.nan,
+        "share_opp_ball": round(opp.mean(), 2) if len(df) else np.nan,
+        "ratio_all": ratio.median() if len(df) else np.nan,
+        "ratio_own_ball": ratio[own].median() if own.sum() >= need else np.nan,
+        "ratio_opp_ball": ratio[opp].median() if opp.sum() >= need else np.nan,
+    }

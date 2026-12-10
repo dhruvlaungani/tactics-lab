@@ -1,0 +1,21 @@
+name: Arsenal
+short_name: ARS
+
+# Names and seasons in StatsBomb open data (https://github.com/statsbomb/open-data).
+# competition_id / season_id come from data/competitions.json.
+statsbomb:
+  team: Arsenal
+  seasons:
+    - label: Premier League 2003/04
+      competition_id: 2
+      season_id: 44
+    - label: Premier League 2015/16
+      competition_id: 2
+      season_id: 27
+
+# Kit colours by season, as hex. `shirt` is used to recognise players in footage, so pick
+# the colour that covers most of the shirt as it looks on TV. Referenced from matches.csv
+# as <season>/<kit>, e.g. 2024-25/home.
+kits:
+  2024-25:
+    home: {shirt: "#c8102e", sleeves: "#ffffff", shorts: "#ffffff"}

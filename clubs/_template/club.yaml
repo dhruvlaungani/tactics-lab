@@ -1,0 +1,16 @@
+# Copy this folder to clubs/<club-slug>/ (lowercase, hyphens) and fill it in.
+name: Club Name
+short_name: ABC
+
+# Optional: only if the club appears in StatsBomb open data.
+statsbomb:
+  team: Club Name           # exactly as in StatsBomb's team names
+  seasons:
+    - label: League 2015/16
+      competition_id: 0
+      season_id: 0
+
+kits:
+  2025-26:
+    home: {shirt: "#000000", shorts: "#ffffff"}
+    away: {shirt: "#ffffff", shorts: "#000000"}

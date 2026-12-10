@@ -1,0 +1,13 @@
+name: Manchester City
+short_name: MCI
+
+statsbomb:
+  team: Manchester City
+  seasons:
+    - label: Premier League 2015/16
+      competition_id: 2
+      season_id: 27
+
+kits:
+  2024-25:
+    home: {shirt: "#98c5e9", shorts: "#ffffff"}

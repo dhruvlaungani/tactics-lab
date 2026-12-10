@@ -1,0 +1,10 @@
+clip,match_id,date,competition,opponent,venue,score,notes,frames_used,frames_total,seconds_used,share_own_ball,share_opp_ball,ratio_all,ratio_own_ball,ratio_opp_ball
+ars_mci_0058,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,0-0,ends with Ødegaard goal (2'),263,769,10.5,0.77,0.04,1.164,1.152,
+ars_mci_0253,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,0-1,crossfades into close-ups partway; close-up frames are skipped,160,850,6.4,0.19,0.52,1.434,,1.421
+ars_mci_0335,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,0-1,,162,389,6.5,0.69,0.0,1.291,1.28,
+ars_mci_0432,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,0-1,,865,1045,34.6,0.5,0.19,1.213,1.201,1.027
+ars_mci_0541,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,0-1,,407,465,16.3,0.73,0.14,1.364,1.349,1.365
+ars_mci_0625,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,1-1,trimmed: shot turns into a replay after 6:35,134,225,5.4,0.22,0.0,1.175,,
+ars_mci_0656,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,1-1,after Haaland equaliser (55'); ends with Partey goal,260,620,10.4,0.13,0.75,0.828,,0.917
+ars_mci_0746,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,1-2,ends with Lewis-Skelly goal (62'),500,510,20.0,0.12,0.68,0.853,0.773,0.855
+ars_mci_0845,ars-mci-2025-02-02,2025-02-02,Premier League,Arsenal,away,1-3,ends with Havertz goal (76'),195,450,7.8,0.32,0.12,1.523,1.589,

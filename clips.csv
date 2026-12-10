@@ -1,10 +1,10 @@
-clip,video,start_s,end_s,team_a,team_b,kit_a,kit_b,score_a,score_b,notes
-ars_mci_0058,ars_mci_5-1_highlights.mp4,58.3,89.1,Arsenal,Man City,#c8102e,#98c5e9,0,0,ends with Arsenal goal
-ars_mci_0253,ars_mci_5-1_highlights.mp4,173.7,207.7,Arsenal,Man City,#c8102e,#98c5e9,1,0,
-ars_mci_0335,ars_mci_5-1_highlights.mp4,215.3,230.9,Arsenal,Man City,#c8102e,#98c5e9,1,0,
-ars_mci_0432,ars_mci_5-1_highlights.mp4,272.9,314.7,Arsenal,Man City,#c8102e,#98c5e9,1,0,
-ars_mci_0541,ars_mci_5-1_highlights.mp4,341.7,360.3,Arsenal,Man City,#c8102e,#98c5e9,1,0,
-ars_mci_0625,ars_mci_5-1_highlights.mp4,385.5,394.5,Arsenal,Man City,#c8102e,#98c5e9,1,1,trimmed: shot turns into a replay after 6:35
-ars_mci_0656,ars_mci_5-1_highlights.mp4,416.3,441.1,Arsenal,Man City,#c8102e,#98c5e9,1,1,ends with Arsenal goal
-ars_mci_0746,ars_mci_5-1_highlights.mp4,466.9,487.3,Arsenal,Man City,#c8102e,#98c5e9,2,1,ends with Arsenal goal
-ars_mci_0845,ars_mci_5-1_highlights.mp4,525.9,543.9,Arsenal,Man City,#c8102e,#98c5e9,3,1,ends with Arsenal goal
+clip,match_id,start_s,end_s,score_home,score_away,notes
+ars_mci_0058,ars-mci-2025-02-02,58.3,89.1,0,0,ends with Ødegaard goal (2')
+ars_mci_0253,ars-mci-2025-02-02,173.7,207.7,1,0,crossfades into close-ups partway; close-up frames are skipped
+ars_mci_0335,ars-mci-2025-02-02,215.3,230.9,1,0,
+ars_mci_0432,ars-mci-2025-02-02,272.9,314.7,1,0,
+ars_mci_0541,ars-mci-2025-02-02,341.7,360.3,1,0,
+ars_mci_0625,ars-mci-2025-02-02,385.5,394.5,1,1,trimmed: shot turns into a replay after 6:35
+ars_mci_0656,ars-mci-2025-02-02,416.3,441.1,1,1,after Haaland equaliser (55'); ends with Partey goal
+ars_mci_0746,ars-mci-2025-02-02,466.9,487.3,2,1,ends with Lewis-Skelly goal (62')
+ars_mci_0845,ars-mci-2025-02-02,525.9,543.9,3,1,ends with Havertz goal (76')
