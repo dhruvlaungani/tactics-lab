@@ -1,0 +1,42 @@
+# Arsenal win the ball at the edge of their box and score on the break (4-1, 76').
+# Render: python footage/breakdown.py breakdowns/ars_mci_0845_regain.yaml
+clip: ars_mci_0845
+title: "Arsenal 5-1 Man City: the regain before the fourth goal"
+club: A                      # the team the breakdown is about (A = home)
+
+# Corrections to the tracker's team labels, checked by eye on the frames.
+team_overrides:
+  6: A                       # Rice (shirt 41), missed by the kit check in this clip
+
+# Pitch calibration in one frame: image pixels (source resolution) -> metres.
+# Pitch metres: x = distance from Arsenal's goal line, y = across the pitch (0 = centre,
+# positive towards the camera). Other frames are mapped to this one by camera tracking.
+calibration:
+  frame: 120
+  points:                    # [image x, image y, pitch x, pitch y]
+    - [560, 323, 16.5, -20.16]    # penalty area, far front corner
+    - [1450, 660, 16.5, 20.16]    # penalty area, near front corner
+    - [1115, 347, 5.5, -9.16]     # six-yard box, far front corner
+    - [1565, 475, 5.5, 9.16]      # six-yard box, near front corner
+    - [1120, 429, 11.0, 0.0]      # penalty spot
+
+# Ball position by eye where the detector missed it (source pixels).
+ball:
+  114: [875, 492]
+  120: [753, 497]
+  128: [633, 500]
+
+events:
+  regain_frame: 128          # Arsenal player in control of the ball
+  goal_frame: 407            # ball crosses the line
+
+# What the clip shows, in order. Frames are clip frames (25 fps).
+script:
+  - {play: [0, 96], speed: 1.0, caption: "City attack the edge of Arsenal's box"}
+  - {play: [96, 114], speed: 0.4, caption: "Three Arsenal players close the ball carrier"}
+  - {freeze: 114, seconds: 6, kind: squeeze,
+     caption: "The squeeze: City's carrier surrounded at the edge of the box"}
+  - {play: [114, 128], speed: 0.4, caption: "Ball poked loose, Arsenal pick it up"}
+  - {freeze: 128, seconds: 6, kind: won,
+     caption: "Ball won: most of City's players are on the wrong side of it"}
+  - {play: [128, 450], speed: 1.0, caption: "The break"}

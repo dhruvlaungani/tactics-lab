@@ -103,6 +103,16 @@ ratio of the two teams' spreads (the club's ÷ the opponent's). Both teams are f
 in the same frame, so the ratio cancels zoom. Possession is approximated by the team of the
 player nearest the ball, smoothed over one second.
 
+**6. Breakdown of one passage.**
+
+    python footage/breakdown.py breakdowns/ars_mci_0845_regain.yaml   # -> outputs/breakdown_*.mp4, .json
+
+Slows down and pauses one passage of play and measures it in metres: players within
+10 m of the ball, distances to the ball carrier, the defending block's width and depth,
+and how many opponents are caught behind the ball once it is won. Each breakdown is a
+YAML file in `breakdowns/` with a pitch calibration (pitch markings clicked in one frame),
+the ball position where the detector missed it, and the play/pause script.
+
 ## Findings so far
 
 See [FINDINGS.md](FINDINGS.md).
